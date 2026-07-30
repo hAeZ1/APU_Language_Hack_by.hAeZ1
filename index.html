@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APU Language Hack Portal 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-12">
+    <!-- ヘッダー -->
+    <header class="bg-red-800 text-white py-8 px-4 shadow-md">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">APU Language Hack Portal</h1>
+            <p class="mt-2 text-red-100 text-sm sm:text-base">2023カリキュラム対応 / 2026年度試験日程完全網羅</p>
+            <p class="mt-1 text-xs text-red-200">全APU生のための言語履修免除・飛び級・プログラム最適化プランナー</p>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 sm:p-6">
+        <!-- 入力フォーム -->
+        <div id="setupForm" class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 mb-8 fade-in">
+            <h2 class="text-xl font-bold text-slate-900 border-b pb-3 mb-6 flex items-center gap-2">
+                <span>⚙️</span> あなたの履修状況と目標を選択
+            </h2>
+
+            <div class="space-y-6">
+                <!-- トラックと英語レベル -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">1. 英語履修トラック</label>
+                        <select id="engTrack" onchange="updateEngLevelOptions()" class="w-full border-slate-300 rounded-lg p-3 bg-slate-50 border focus:ring-2 focus:ring-red-500 outline-none">
+                            <option value="standard">スタンダードトラック (24単位)</option>
+                            <option value="advanced">アドバンストトラック (12単位)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">2. 現在（またはスタート）の英語科目</label>
+                        <select id="engLevel" class="w-full border-slate-300 rounded-lg p-3 bg-slate-50 border focus:ring-2 focus:ring-red-500 outline-none">
+                            <!-- JSで動的生成 -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- AP言語 -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">3. 専攻・履修したいAP言語 (6言語)</label>
+                    <select id="apLang" class="w-full border-slate-300 rounded-lg p-3 bg-slate-50 border focus:ring-2 focus:ring-red-500 outline-none">
+                        <option value="韓国語">韓国語</option>
+                        <option value="中国語">中国語</option>
+                        <option value="スペイン語">スペイン語</option>
+                        <option value="タイ語">タイ語</option>
+                        <option value="ベトナム語">ベトナム語</option>
+                        <option value="マレー・インドネシア語">マレー・インドネシア語</option>
+                    </select>
+                </div>
+
+                <!-- 目標設定 -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">4. 学生生活における最優先目標</label>
+                    <select id="userGoal" class="w-full border-slate-300 rounded-lg p-3 bg-slate-50 border focus:ring-2 focus:ring-red-500 outline-none">
+                        <option value="fast_track">最速で免除・飛び級（専門科目・早期卒業重視）</option>
+                        <option value="study_abroad">交換留学・海外留学（IELTS/TOEFLスコア重視）</option>
+                        <option value="off_campus">海外プログラム挑戦（語学イマージョン・LIA・FS活用）</option>
+                        <option value="high_gpa">確実な単位修得と高GPA維持</option>
+                    </select>
+                </div>
+
+                <button onclick="generateRoadmap()" class="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-4 rounded-xl shadow-lg transition duration-200 text-lg">
+                    パーソナルロードマップを生成する 🚀
+                </button>
+            </div>
+        </div>
+
+        <!-- 結果表示エリア -->
+        <div id="resultOutput" class="hidden space-y-8 fade-in">
+            <!-- 概要カード -->
+            <div class="bg-gradient-to-r from-red-800 to-red-900 text-white rounded-2xl p-6 shadow-xl">
+                <span class="text-xs bg-red-600 px-3 py-1 rounded-full font-semibold uppercase tracking-wider">Your Custom Strategy</span>
+                <h2 id="resultTitle" class="text-2xl font-bold mt-2"></h2>
+                <p id="resultDesc" class="mt-2 text-red-100 text-sm leading-relaxed"></p>
+            </div>
+
+            <!-- 英語攻略カード -->
+            <div class="bg-white rounded-2xl p-6 shadow-md border-l-8 border-blue-600">
+                <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2 mb-3">
+                    <span>🇬🇧</span> 英語科目 ハック＆免除プラン
+                </h3>
+                <div id="engStrategyContent" class="space-y-3 text-sm text-slate-700"></div>
+            </div>
+
+            <!-- AP言語攻略カード -->
+            <div class="bg-white rounded-2xl p-6 shadow-md border-l-8 border-emerald-600">
+                <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2 mb-3">
+                    <span>🌏</span> <span id="apLangTitle"></span> ハック＆免除プラン
+                </h3>
+                <div id="apStrategyContent" class="space-y-3 text-sm text-slate-700"></div>
+            </div>
+
+            <!-- 2026年 関連プログラム＆オフキャンパス -->
+            <div class="bg-white rounded-2xl p-6 shadow-md border-l-8 border-purple-600">
+                <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2 mb-3">
+                    <span>🛫</span> 活用可能なAPUプログラム (2026年度)
+                </h3>
+                <div id="programContent" class="space-y-3 text-sm text-slate-700"></div>
+            </div>
+
+            <!-- 2026年 試験＆申請タイムライン -->
+            <div class="bg-white rounded-2xl p-6 shadow-md">
+                <h3 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2 border-b pb-3">
+                    <span>🗓</span> 2026年 資格試験＆学内申請 アクションカレンダー
+                </h3>
+                <div id="timelineContent" class="space-y-4"></div>
+            </div>
+
+            <!-- 注意点・重要ルール -->
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-xs text-amber-900 space-y-1">
+                <p class="font-bold text-sm text-amber-950 mb-1">⚠️ APU履修制度の重要留意事項</p>
+                <p>・一度決定された履修トラックおよび開始レベルは以降一切変更できません。</p>
+                <p>・英語初級A・Bには免除基準がありません。初級から始まる方は初級を修得後、次レベルからの免除狙いとなります。</p>
+                <p>・AP言語の上のレベルを履修するには、反対言語（日本語基準生は英語初級A・B）の修得/免除が必須条件です。</p>
+                <p>・免除申請は春（7月頃）と秋（1月頃）の年2回実施されます。</p>
+            </div>
+
+            <!-- 再診断ボタン -->
+            <button onclick="resetPortal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 rounded-xl transition duration-200">
+                条件を変えて再診断する
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // --- APU公式データ＆2026年試験マスターデータベース ---
+        const MASTER_DATA = {
+            english: {
+                standard: {
+                    "初級A・B": {
+                        next: "準中級A・B",
+                        notice: "英語初級A・Bには免除制度がありません。まずは初級を確実に履修・修得し、春休み/夏休みに外部試験スコアを取得して『準中級A・B』または『中級A・B』への飛び級申請を目指します。"
+                    },
+                    "準中級A・B": {
+                        next: "中級A・B",
+                        scores: "TOEFL iBT: 48以上 / IELTS: 5.0以上 / GSE: 39以上 / TOEIC L&R: L230・R230以上 (S&W: S110・W106以上)"
+                    },
+                    "中級A・B": {
+                        next: "準上級A・B",
+                        scores: "TOEFL iBT: 55以上 / IELTS: 5.5以上 / GSE: 44以上 / TOEIC L&R: L285・R285以上 (S&W: S122・W122以上)"
+                    },
+                    "準上級A・B": {
+                        next: "上級1A・1B (アドバンスト接続)",
+                        scores: "TOEFL iBT: 61以上 / IELTS: 6.0以上 / GSE: 50以上 / TOEIC L&R: L330・R325以上 (S&W: S138・W134以上)"
+                    }
+                },
+                advanced: {
+                    "上級1A・1B": {
+                        next: "上級2A・2B",
+                        scores: "TOEFL iBT: 70以上 / IELTS: 6.5以上 / GSE: 58以上 / TOEIC L&R: L410・R395以上 (S&W: S164・W156以上)"
+                    },
+                    "上級2A・2B": {
+                        next: "全必修完了（免除達成）",
+                        scores: "TOEFL iBT: 80以上 / IELTS: 7.0以上 / GSE: 65以上 / TOEIC L&R: L430・R410以上 (S&W: S174・W168以上)"
+                    }
+                }
+            },
+            apLanguages: {
+                "中国語": {
+                    levels: [
+                        { level: "中国語Ⅰ免除", criteria: "中検 準4級 / 実用中検 準4級 / HSK 1級" },
+                        { level: "中国語Ⅱ免除", criteria: "中検 4級 / 実用中検 4級 / HSK 2級" },
+                        { level: "中国語ⅢA・ⅢB免除", criteria: "中検 3級 / 実用中検 3級 / HSK 3級" }
+                    ],
+                    exams2026: [
+                        { name: "HSK (月例)", dates: "毎月実施 (年13回)", deadline: "試験日の約1ヶ月前" },
+                        { name: "中国語検定 (中検)", dates: "第117回: 3/22, 第118回: 6/28, 第119回: 11/22", deadline: "試験の1〜1.5ヶ月前" },
+                        { name: "実用中国語技能検定", dates: "6/14 (受付3/23〜5/17), 11/15 (受付8/24〜10/19)", deadline: "約1ヶ月前" }
+                    ],
+                    programs: "【AP言語イマージョン】2025年夏:中国・東北財経大学(約5週間/約19万円), 2026年秋:台湾・国立政治大学予定(9月詳細公開)。"
+                },
+                "韓国語": {
+                    levels: [
+                        { level: "韓国語Ⅰ免除", criteria: "TOPIK 1級 / ハン検 5級" },
+                        { level: "韓国語Ⅱ免除", criteria: "TOPIK 2級 / ハン検 4級" },
+                        { level: "韓国語Ⅲ / グローバルラーニングA免除", criteria: "TOPIK 3級 / ハン検 3級" }
+                    ],
+                    exams2026: [
+                        { name: "TOPIK (韓国語能力試験)", dates: "第105回: 4/12, 第107回: 7/5, 第108回: 10/18", deadline: "105回(1/9〜1/23), 107回(4/13〜4/27), 108回(7/6〜7/21)" },
+                        { name: "「ハングル」能力検定", dates: "第65回: 6/7 (受付3月開始)", deadline: "試験の約1ヶ月前" }
+                    ],
+                    programs: "【イマージョン】釜山外国語大(約21万円) / 高麗大(約32万円)。<br>【Language in Action (LIA)】2026年新設！有田町事前学習＋韓国京畿道現地調査(8/7〜8/11)。"
+                },
+                "スペイン語": {
+                    levels: [
+                        { level: "スペイン語Ⅰ免除", criteria: "DELE A1" },
+                        { level: "スペイン語Ⅱ免除", criteria: "DELE A2" },
+                        { level: "スペイン語ⅢA・ⅢB免除", criteria: "DELE B1" }
+                    ],
+                    exams2026: [
+                        { name: "DELE (2026年特別日程)", dates: "5月回: 5/23 (締切4/8), 10月回(A2のみ): 10/17 (締切9/2), 11月回: 11/14 (締切9/30)", deadline: "約2ヶ月前締切 ⚠️2026年は4月・7月実施なし" }
+                    ],
+                    programs: "【AP言語イマージョン】グラナダ大学(約4週間/約42万円)。2026年9月に詳細公開予定。"
+                },
+                "タイ語": {
+                    levels: [
+                        { level: "タイ語Ⅰ〜Ⅲ免除", criteria: "CEFR A1〜B1相当（※学内履修免除試験・面談にて判定）" }
+                    ],
+                    exams2026: [
+                        { name: "実用タイ語検定試験", dates: "春季: 6/14, 秋季: 11/8", deadline: "試験の約1ヶ月前" }
+                    ],
+                    programs: "※タイ語イマージョンは2024年度で募集終了。<br>【フィールド・スタディ】秋セメスター「Sustainable Development in Thailand」(英語開講/春休み期間)等の実習地として選択可能。"
+                },
+                "ベトナム語": {
+                    levels: [
+                        { level: "ベトナム語Ⅰ〜Ⅲ免除", criteria: "CEFR A1〜A2相当（※学内履修免除試験・面談にて判定）" }
+                    ],
+                    exams2026: [
+                        { name: "実用ベトナム語技能検定 (ViLT)", dates: "第9回: 6/21", deadline: "1.5〜2ヶ月前" },
+                        { name: "国際ベトナム語能力試験 (iVPT)", dates: "第11回: 8/11 (出願6/1開始)", deadline: "約2ヶ月前" }
+                    ],
+                    programs: "※ベトナム語イマージョンは2024年度で募集終了。語学免除・単位取得は学内試験を活用してください。"
+                },
+                "マレー・インドネシア語": {
+                    levels: [
+                        { level: "マレー・インドネシア語Ⅰ〜Ⅲ免除", criteria: "CEFR A1〜B1相当（※学内履修免除試験・面談にて判定）" }
+                    ],
+                    exams2026: [
+                        { name: "インドネシア語技能検定", dates: "第69回: 7月実施 (受付4/1〜5/8), 第70回: 1月実施 (受付10/1〜10/31)", deadline: "1〜1.5ヶ月前" }
+                    ],
+                    programs: "※イマージョンは2024年度で募集終了。<br>【関連プログラム】「日本語パートナーズ（インドネシア派遣/約7ヶ月）」などの長期プログラムあり。"
+                }
+            }
+        };
+
+        // 画面初期化
+        window.onload = function() {
+            updateEngLevelOptions();
+        };
+
+        function updateEngLevelOptions() {
+            const track = document.getElementById('engTrack').value;
+            const levelSelect = document.getElementById('engLevel');
+            levelSelect.innerHTML = '';
+
+            const options = Object.keys(MASTER_DATA.english[track]);
+            options.forEach(opt => {
+                const el = document.createElement('option');
+                el.value = opt;
+                el.innerText = opt;
+                levelSelect.appendChild(el);
+            });
+        }
+
+        function generateRoadmap() {
+            const track = document.getElementById('engTrack').value;
+            const engLevel = document.getElementById('engLevel').value;
+            const apLang = document.getElementById('apLang').value;
+            const goal = document.getElementById('userGoal').value;
+
+            const engData = MASTER_DATA.english[track][engLevel];
+            const apData = MASTER_DATA.apLanguages[apLang];
+
+            // 概要
+            document.getElementById('resultTitle').innerText = `${apLang} × 英語${engLevel} 攻略最適化ロードマップ`;
+            let goalText = "";
+            if (goal === 'fast_track') goalText = "最短で必修言語を修得・免除し、専門科目やプロジェクト活動に早期シフトする最高効率ルートです。";
+            if (goal === 'study_abroad') goalText = "交換留学に必要なIELTS/TOEFLスコアメイキングとクラス飛び級を同時に狙う戦略ルートです。";
+            if (goal === 'off_campus') goalText = "2026年度新設のLIAや現地イマージョンプログラムをフル活用し、実践力を爆発的に高めるルートです。";
+            if (goal === 'high_gpa') goalText = "無駄な無理をせず、計画的な学習で確実にA+単位を獲得し高GPAを維持する安定ルートです。";
+            document.getElementById('resultDesc').innerText = goalText;
+
+            // 英語コンテンツ
+            let engHTML = `<p><strong>現在の位置:</strong> ${track === 'standard' ? 'スタンダード' : 'アドバンスト'}トラック - <strong>${engLevel}</strong></p>`;
+            if (engData.notice) {
+                engHTML += `<div class="p-3 bg-blue-50 text-blue-900 rounded-lg font-medium border border-blue-200">${engData.notice}</div>`;
+            } else {
+                engHTML += `<p><strong>目指すべきスキップ先:</strong> ${engData.next}</p>`;
+                engHTML += `<div class="p-3 bg-slate-100 rounded-lg border border-slate-200"><strong>必要とされる外部試験スコア (いずれか1つ):</strong><br>${engData.scores}</div>`;
+            }
+            engHTML += `<p class="text-xs text-slate-500 mt-1">※有効な試験: TOEFL iBT(Home Ed可), IELTS, GSE, TOEIC(L&R+S&W)。IPテストやBenchmarkは対象外。</p>`;
+            document.getElementById('engStrategyContent').innerHTML = engHTML;
+
+            // AP言語コンテンツ
+            document.getElementById('apLangTitle').innerText = apLang;
+            let apHTML = `<p class="font-bold border-b pb-1">【<sup>APU</sup>免除基準】</p><ul class="list-disc pl-5 space-y-1">`;
+            apData.levels.forEach(lvl => {
+                apHTML += `<li><strong>${lvl.level}:</strong> ${lvl.criteria}</li>`;
+            });
+            apHTML += `</ul>`;
+            apHTML += `<div class="mt-3"><strong>対応資格試験 (2026):</strong><ul class="list-square pl-5 text-xs space-y-1 mt-1">`;
+            apData.exams2026.forEach(ex => {
+                apHTML += `<li><span class="font-bold">${ex.name}:</span> ${ex.dates} (締切: ${ex.deadline})</li>`;
+            });
+            apHTML += `</ul></div>`;
+            document.getElementById('apStrategyContent').innerHTML = apHTML;
+
+            // プログラムコンテンツ
+            document.getElementById('programContent').innerHTML = `<p>${apData.programs}</p>`;
+
+            // タイムラインコンテンツ (2026年実写)
+            let timelineHTML = `
+                <div class="border-l-2 border-red-700 pl-4 space-y-4">
+                    <div>
+                        <span class="text-xs font-bold bg-red-100 text-red-800 px-2 py-0.5 rounded">春セメスター (4月〜7月)</span>
+                        <p class="font-bold text-sm mt-1">学修・試験受検フェーズ</p>
+                        <p class="text-xs text-slate-600">・4月: 各種資格試験の申込 (TOPIK/DELE/HSK等)<br>・4/15〜4/29 14:00: LIA・Field Study 春募集申込期間<br>・6月〜7月: 外部試験の受検とスコア結果受領</p>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded">春免除申請 (7月頃)</span>
+                        <p class="font-bold text-sm mt-1">APU学内 履修免除申請 ＆ 面談</p>
+                        <p class="text-xs text-slate-600">・7月頃: アカデミック・オフィスへ免除申請 (スコアシート原本提出)<br>・7月下旬〜8月上旬: 面談審査実施 → 承認で秋セメスターから飛び級！</p>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded">夏期休業期間 (8月〜9月)</span>
+                        <p class="font-bold text-sm mt-1">オフキャンパス ＆ 夏休み集中学習</p>
+                        <p class="text-xs text-slate-600">・8/7〜8/11: Language in Action 韓国現地調査<br>・8月〜9月: AP言語イマージョン (中国語大連等) / 次セメスター準備</p>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">秋免除申請 (1月頃)</span>
+                        <p class="font-bold text-sm mt-1">秋セメスター 履修免除申請 ＆ 面談</p>
+                        <p class="text-xs text-slate-600">・1月頃: 秋セメスター免除申請<br>・1月下旬〜2月上旬: 面談審査 → 翌年度春セメスターからの飛び級確定</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('timelineContent').innerHTML = timelineHTML;
+
+            // 表示切り替え
+            document.getElementById('setupForm').classList.add('hidden');
+            document.getElementById('resultOutput').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetPortal() {
+            document.getElementById('resultOutput').classList.add('hidden');
+            document.getElementById('setupForm').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
